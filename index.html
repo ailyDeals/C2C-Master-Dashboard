@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C2C Ultimate Admin Panel - Professional Edition</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+        body { background: #f3f4f6; font-family: 'Inter', sans-serif; color: #1f2937; }
+        .glass-card { background: rgba(255, 255, 255, 0.95); border-radius: 16px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); border: 1px solid #e5e7eb; padding: 24px; }
+        .input-style { width: 100%; padding: 12px 16px; border: 1.5px solid #d1d5db; border-radius: 12px; margin-bottom: 14px; outline: none; transition: 0.3s; background: #fff; }
+        .input-style:focus { border-color: #0ea5e9; box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.1); }
+        .tab-active { color: #0ea5e9; border-bottom: 3px solid #0ea5e9; background: #f0f9ff; font-weight: 700; }
+        .tab-content { display: none; animation: slideUp 0.4s ease-out; }
+        .tab-content.active { display: block; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .btn-gradient { background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%); color: white; padding: 14px; border-radius: 12px; font-weight: bold; width: 100%; transition: 0.3s; box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3); }
+        .btn-gradient:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(14, 165, 233, 0.4); }
+    </style>
+</head>
+<body class="pb-12">
+
+    <nav class="bg-white border-b border-gray-200 sticky top-0 z-50 px-4 py-3">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-sky-500 rounded-lg text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor font-bold"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" /></svg>
+                </div>
+                <h1 class="text-xl font-extrabold text-gray-800 tracking-tight">C2C Master Dashboard</h1>
+            </div>
+            <button onclick="location.reload()" class="bg-gray-100 hover:bg-gray-200 text-gray-600 px-4 py-2 rounded-xl text-sm font-semibold transition">Sync Live</button>
+        </div>
+    </nav>
+
+    <div class="max-w-6xl mx-auto p-4">
+        
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 mt-2">
+            <div class="glass-card flex flex-col items-center border-l-4 border-blue-500"><span class="text-xs font-bold text-gray-400 uppercase">Total Users</span><span id="stat-users" class="text-2xl font-black text-blue-600">0</span></div>
+            <div class="glass-card flex flex-col items-center border-l-4 border-red-500"><span class="text-xs font-bold text-gray-400 uppercase">Pending WD</span><span id="stat-wd" class="text-2xl font-black text-red-500">0</span></div>
+            <div class="glass-card flex flex-col items-center border-l-4 border-emerald-500"><span class="text-xs font-bold text-gray-400 uppercase">Active Tasks</span><span id="stat-tasks" class="text-2xl font-black text-emerald-600">0</span></div>
+            <div class="glass-card flex flex-col items-center border-l-4 border-orange-500"><span class="text-xs font-bold text-gray-400 uppercase">App Status</span><span id="stat-status" class="text-lg font-black text-gray-700">Live</span></div>
+        </div>
+
+        <div class="flex bg-white rounded-2xl shadow-sm mb-8 overflow-hidden p-1 border">
+            <button onclick="showTab('tasks')" class="flex-1 py-3 font-bold text-sm tab-btn tab-active" id="btn-tasks">Tasks & Limits</button>
+            <button onclick="showTab('wd')" class="flex-1 py-3 font-bold text-sm tab-btn" id="btn-wd">Payments</button>
+            <button onclick="showTab('users')" class="flex-1 py-3 font-bold text-sm tab-btn" id="btn-users">Management</button>
+            <button onclick="showTab('settings')" class="flex-1 py-3 font-bold text-sm tab-btn" id="btn-settings">Settings</button>
+        </div>
+
+        <div id="tab-tasks" class="tab-content active">
+            <div class="grid lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-1">
+                    <div class="glass-card sticky top-24">
+                        <h3 class="text-lg font-bold mb-4 flex items-center gap-2"><span class="w-2 h-6 bg-sky-500 rounded"></span>Configure Task</h3>
+                        <input type="text" id="t-name" placeholder="Task Title" class="input-style">
+                        <input type="text" id="t-link" placeholder="Direct Link URL" class="input-style">
+                        <div class="grid grid-cols-2 gap-3">
+                            <input type="number" id="t-reward" placeholder="Reward ৳" class="input-style">
+                            <input type="number" id="t-timer" placeholder="Timer (s)" class="input-style">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <input type="number" id="t-limit" placeholder="Daily Limit" class="input-style">
+                            <select id="t-type" class="input-style">
+                                <option value="novpn">Normal (No VPN)</option>
+                                <option value="vpn">High CPM (VPN)</option>
+                            </select>
+                        </div>
+                        <button onclick="addTask()" class="btn-gradient">Publish Task Now</button>
+                    </div>
+                </div>
+                <div class="lg:col-span-2">
+                    <div id="tasks-list" class="space-y-4"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-wd" class="tab-content">
+            <div id="wd-list" class="grid md:grid-cols-2 gap-4"></div>
+        </div>
+
+        <div id="tab-users" class="tab-content">
+            <div class="glass-card mb-6">
+                <div class="relative">
+                    <input type="text" id="userSearch" onkeyup="searchUser()" placeholder="Search user by number or name..." class="input-style mb-0 pl-10">
+                    <span class="absolute left-3 top-3 text-gray-400">🔍</span>
+                </div>
+            </div>
+            <div id="user-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+
+        <div id="tab-settings" class="tab-content">
+            <div class="grid md:grid-cols-2 gap-6">
+                <div class="glass-card">
+                    <h3 class="font-bold text-gray-700 mb-4">Core Settings</h3>
+                    <label class="text-xs font-bold text-gray-500 uppercase">Admin Notice</label>
+                    <textarea id="app-notice" class="input-style mt-1 h-32" placeholder="Write message to users..."></textarea>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-xs font-bold text-gray-500 uppercase">App Status</label>
+                            <select id="app-status-select" class="input-style mt-1">
+                                <option value="Live">🟢 Live</option>
+                                <option value="Maintenance">🔴 Maintenance</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-gray-500 uppercase">Withdrawal</label>
+                            <select id="wd-status-select" class="input-style mt-1">
+                                <option value="Open">✅ Open</option>
+                                <option value="Closed">❌ Closed</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button onclick="updateSettings()" class="btn-gradient mt-4 bg-emerald-600">Update Settings</button>
+                </div>
+                <div class="glass-card">
+                    <h3 class="font-bold text-gray-700 mb-4">Danger Zone</h3>
+                    <div class="space-y-4">
+                        <button onclick="resetAllTaskLimit()" class="w-full p-4 bg-orange-50 text-orange-700 rounded-xl border border-orange-200 font-bold hover:bg-orange-100">Reset All Daily Limits</button>
+                        <button onclick="clearAllPendingWD()" class="w-full p-4 bg-red-50 text-red-700 rounded-xl border border-red-200 font-bold hover:bg-red-100">Clear All Pending Payments</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase Config
+        const firebaseConfig = {
+            apiKey: "AIzaSyDI0riYoW-av6_5Pad-4MC0M48rncVJF7I",
+            authDomain: "earnpro-e1fe4.firebaseapp.com",
+            projectId: "earnpro-e1fe4",
+            storageBucket: "earnpro-e1fe4.appspot.com",
+            messagingSenderId: "439718395191",
+            appId: "1:439718395191:web:f315a459bd9ebf3552aeb2"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // Tabs Controller
+        function showTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('tab-active'));
+            document.getElementById('tab-'+tab).classList.add('active');
+            document.getElementById('btn-'+tab).classList.add('tab-active');
+        }
+
+        // Add Task
+        async function addTask() {
+            const data = {
+                name: document.getElementById('t-name').value,
+                link: document.getElementById('t-link').value,
+                reward: parseFloat(document.getElementById('t-reward').value) || 0,
+                timer: parseInt(document.getElementById('t-timer').value) || 60,
+                limit: parseInt(document.getElementById('t-limit').value) || 10,
+                type: document.getElementById('t-type').value,
+                created: firebase.firestore.FieldValue.serverTimestamp()
+            };
+            if(!data.name || !data.link) return alert("Fill all info!");
+            await db.collection('tasks').add(data);
+            alert("Task is Live!");
+            ['t-name', 't-link', 't-reward', 't-timer', 't-limit'].forEach(id => document.getElementById(id).value = '');
+        }
+
+        // Real-time Data Listeners
+        window.onload = () => {
+            // Task List
+            db.collection('tasks').orderBy('created', 'desc').onSnapshot(snap => {
+                document.getElementById('stat-tasks').innerText = snap.size;
+                const list = document.getElementById('tasks-list');
+                list.innerHTML = "";
+                snap.forEach(doc => {
+                    const t = doc.data();
+                    list.innerHTML += `<div class="glass-card flex justify-between items-center py-4 bg-white">
+                        <div>
+                            <h4 class="font-bold text-gray-800">${t.name}</h4>
+                            <p class="text-xs font-semibold text-sky-500 mt-1 uppercase tracking-wider">${t.type} • ৳${t.reward} • ${t.timer}s • Limit: ${t.limit}/day</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="editTask('${doc.id}', ${t.reward})" class="text-sky-500 bg-sky-50 p-2 rounded-lg text-xs font-bold">Edit</button>
+                            <button onclick="deleteDoc('tasks', '${doc.id}')" class="text-red-500 bg-red-50 p-2 rounded-lg text-xs font-bold">Delete</button>
+                        </div>
+                    </div>`;
+                });
+            });
+
+            // Pending Payments
+            db.collection('withdrawals').where('status','==','pending').onSnapshot(snap => {
+                document.getElementById('stat-wd').innerText = snap.size;
+                const list = document.getElementById('wd-list');
+                list.innerHTML = "";
+                snap.forEach(doc => {
+                    const w = doc.data();
+                    list.innerHTML += `<div class="glass-card bg-orange-50 border-orange-200">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-lg font-black text-gray-800">৳${w.amount}</p>
+                                <p class="text-sm font-bold text-orange-600">${w.method}: ${w.number}</p>
+                                <p class="text-xs text-gray-500 mt-1">User: ${w.name}</p>
+                            </div>
+                            <div class="flex flex-col gap-2">
+                                <button onclick="approveWD('${doc.id}')" class="bg-emerald-500 text-white px-4 py-2 rounded-xl text-xs font-black shadow-md">Pay Done</button>
+                                <button onclick="deleteDoc('withdrawals', '${doc.id}')" class="bg-white text-red-500 px-4 py-2 rounded-xl text-xs font-bold border">Reject</button>
+                            </div>
+                        </div>
+                    </div>`;
+                });
+            });
+
+            // User List
+            db.collection('users').onSnapshot(snap => {
+                document.getElementById('stat-users').innerText = snap.size;
+                const list = document.getElementById('user-list');
+                list.innerHTML = "";
+                snap.forEach(doc => {
+                    const u = doc.data();
+                    const banned = u.status === 'banned';
+                    list.innerHTML += `<div class="glass-card user-item flex justify-between items-center ${banned ? 'bg-red-50 border-red-200' : ''}">
+                        <div>
+                            <p class="font-bold ${banned ? 'text-red-600' : 'text-gray-800'}">${u.name}</p>
+                            <p class="text-xs font-medium text-gray-500">${u.phone || '01xxx'} • Balance: ৳${(u.balance || 0).toFixed(2)}</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="editBal('${doc.id}', ${u.balance})" class="bg-gray-100 p-2 rounded-lg text-gray-600 text-[10px] font-bold">৳ Edit</button>
+                            <button onclick="toggleBan('${doc.id}', '${u.status}')" class="${banned ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-600'} p-2 rounded-lg text-[10px] font-bold">${banned ? 'Unban' : 'Ban'}</button>
+                        </div>
+                    </div>`;
+                });
+            });
+
+            // Load Configuration
+            db.collection('settings').doc('app_config').get().then(doc => {
+                if(doc.exists) {
+                    const s = doc.data();
+                    document.getElementById('app-notice').value = s.admin_note || '';
+                    document.getElementById('app-status-select').value = s.app_status || 'Live';
+                    document.getElementById('wd-status-select').value = s.wd_status || 'Open';
+                    document.getElementById('stat-status').innerText = s.app_status || 'Live';
+                }
+            });
+        };
+
+        // Actions
+        async function approveWD(id) { if(confirm("Confirm payment sent?")) await db.collection('withdrawals').doc(id).update({status: 'completed'}); }
+        async function toggleBan(id, status) { const n = status === 'banned' ? 'active' : 'banned'; await db.collection('users').doc(id).update({status: n}); }
+        async function editBal(id, old) { const n = prompt("New balance?", old); if(n) await db.collection('users').doc(id).update({balance: parseFloat(n)}); }
+        async function editTask(id, reward) { const n = prompt("New reward amount?", reward); if(n) await db.collection('tasks').doc(id).update({reward: parseFloat(n)}); }
+        async function deleteDoc(col, id) { if(confirm("Permanently delete?")) await db.collection(col).doc(id).delete(); }
+        async function updateSettings() {
+            await db.collection('settings').doc('app_config').set({ 
+                admin_note: document.getElementById('app-notice').value,
+                app_status: document.getElementById('app-status-select').value,
+                wd_status: document.getElementById('wd-status-select').value
+            }, {merge: true});
+            alert("Updated!"); location.reload();
+        }
+        function searchUser() {
+            let q = document.getElementById('userSearch').value.toLowerCase();
+            document.querySelectorAll('.user-item').forEach(i => {
+                i.style.display = i.innerText.toLowerCase().includes(q) ? "" : "none";
+            });
+        }
+        async function resetAllTaskLimit() {
+            if(confirm("This will reset daily limits for all users! Proceed?")) {
+                const users = await db.collection('users').get();
+                const batch = db.batch();
+                users.forEach(u => batch.update(u.ref, {daily_completed: 0}));
+                await batch.commit(); alert("Limits Reset Successfully!");
+            }
+        }
+    </script>
+</body>
+</html>
